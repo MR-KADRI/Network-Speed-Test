@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# made by Armaan Kadry
+
+# Network Speed Test
+# To use it type ./nst in your cmd line. (make sure you are in same directory)
+GREEN='\033[1;32m'
+BOLD='\033[1m'
+RESET='\033[0m'
+YELL='\033[1;33m'
+
+echo ""
+echo ""
+
+echo -e "${BOLD} ══════════════════════ NETWORK SPEED TEST ═══════════════════${RESET}"
+
+echo ""
+
+echo ""
+
+echo -e  "${YELL}  Checking Latency...${RESET}"
+
+# we will check latency using ping cmd to google servers.
+
+check_latency(){
+	ping -c 3 -W 2 8.8.8.8 | tail -1 | awk -F'/' '{print $5}'
+	# we are using tail -1 to only get the last line our cmd.
+	# awk here get the avg latency by setting field to / then printing the 5th word from the start.
+	
+}
+latency=$(check_latency)
+echo ""
+
+# we will check the download speed from the couldfare server.
+
+echo -e "${YELL}  Checking Download Speed...${RESET}"
+
+
+download_speed(){
+	download_data=$(curl -s --no-progress-meter -o /dev/null -w '%{speed_download}' https://speed.cloudflare.com/__down?bytes=10000000)
+    	echo $download_data | awk '{printf "%.2f MB/s\n", $1 / 1048576}'
+	# here we are doing curl on the cloudflare website telling it to send us 10mb worth data.
+	# then we wil converts the speed from bytes to mb.
+}
+speed=$(download_speed)
+echo ""
+
+# we will test our upload speed by sending randomly generated 10mb data to public server
+
+echo -e "${YELL}  Checking Upload Speed...${RESET}"
+
+upload_speed(){
+	upload_data=$(dd if=/dev/urandom bs=1M count=10 2>/dev/null | curl -s --no-progress-meter -X POST --data-binary @- -o /dev/null -w '%{speed_upload}' https://speed.cloudflare.com/__up)
+	echo $upload_data |awk '{printf "%.2f MB/s\n", $1 / 1048576}' 
+	# here we are randomly generating 10mb data then uploading it to a public server usng curl POST method 
+}
+
+upload=$(upload_speed)
+echo ""
+
+
+echo ""
+echo -e "${BOLD} ══════════════════════ RESULTS ═════════════════════════════${RESET}"
+echo""
+echo -e "  Latency:        ${GREEN} $latency ms${RESET}"
+echo""
+echo -e "  Download Speed: ${GREEN} $speed${RESET}"
+echo ""
+echo -e "  Upload Speed:  ${GREEN}  $upload${RESET}"
+echo""
+echo -e "${BOLD} ════════════════════════════════════════════════════════════${RESET}"
